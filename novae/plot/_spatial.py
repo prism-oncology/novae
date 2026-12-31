@@ -13,6 +13,7 @@ from fast_array_utils.conv import to_dense
 from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
 from scanpy._utils import sanitize_anndata
+from scanpy.plotting._tools.scatterplots import embedding
 
 from .. import utils
 from .._constants import Keys
@@ -31,10 +32,9 @@ def domains(
     cell_size: int | None = None,
     ncols: int = 4,
     fig_size_per_slide: tuple[int, int] = (5, 5),
-    na_color: str = "#ccc",
+    na_color: str = "lightgray",
     palette: str | None = None,
     show: bool = True,
-    library_id: str | None = None,
     fast: bool = False,
     **kwargs: Any,
 ):
@@ -53,7 +53,6 @@ def domains(
         na_color: Color for cells that does not belong to any domain (i.e. cells with a too small neighborhood).
         palette: A valid seaborn color palette name. By default, use "tab10" or "tab20" depending on the number of domains.
         show: Whether to show the plot.
-        library_id: `library_id` argument for `sc.pl.spatial`.
         fast: If `True`, will use a faster but less accurate rendering method (based on rasterization on a grid).
         **kwargs: Additional arguments for `sc.pl.spatial`.
     """
@@ -80,16 +79,8 @@ def domains(
         if fast:
             _spatial_raster(adata, obs_key, s=cell_size, ax=ax, na_color=na_color, **kwargs)
         else:
-            sc.pl.spatial(
-                adata,
-                spot_size=cell_size,
-                color=obs_key,
-                ax=ax,
-                show=False,
-                library_id=library_id,
-                na_color=na_color,
-                **kwargs,
-            )
+            scanpy_spatial(adata, cell_size=cell_size, na_color=na_color, ax=ax, color=obs_key, **kwargs)
+
         sns.despine(ax=ax, offset=10, trim=True)
 
         if not fast:
@@ -211,3 +202,25 @@ def spatially_variable_genes(
         return svg.tolist()
 
     sc.pl.spatial(adata, color=svg, spot_size=cell_size or _get_default_cell_size(adata), show=show, **kwargs)
+
+
+def scanpy_spatial(
+    adata: AnnData, cell_size: float, na_color="lightgray", show: bool = False, **kwargs
+) -> plt.Axes | None:
+    axs = embedding(adata, basis="spatial", size=cell_size * 0.5, na_color=na_color, show=False, **kwargs)
+
+    if not isinstance(axs, list):
+        axs = [axs]
+
+    for ax in axs:
+        cur_coords = np.concatenate([ax.get_xlim(), ax.get_ylim()])
+        ax.set_aspect("equal")
+        ax.invert_yaxis()
+        ax.set_xlim(cur_coords[0], cur_coords[1])
+        ax.set_ylim(cur_coords[3], cur_coords[2])
+
+    if show:
+        plt.show()
+        return None
+
+    return axs
