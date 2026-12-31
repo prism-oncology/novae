@@ -54,7 +54,7 @@ def domains(
         palette: A valid seaborn color palette name. By default, use "tab10" or "tab20" depending on the number of domains.
         show: Whether to show the plot.
         fast: If `True`, will use a faster but less accurate rendering method (based on rasterization on a grid).
-        **kwargs: Additional arguments for `sc.pl.spatial`.
+        **kwargs: Additional arguments for scanpy `embedding` utility plot function.
     """
     if obs_key is not None:
         assert str(obs_key).startswith(Keys.DOMAINS_PREFIX), f"Received {obs_key=}, which is not a valid Novae obs_key"
@@ -172,7 +172,7 @@ def spatially_variable_genes(
         min_positive_ratio: Genes whose "ratio of cells expressing it" is lower than this threshold are not considered.
         return_list: Whether to return the list of SVG instead of plotting them.
         show: Whether to show the plot.
-        **kwargs: Additional arguments for `sc.pl.spatial`.
+        **kwargs: Additional arguments for the scanpy `embedding` utility plot function.
 
     Returns:
         A list of SVG names if `return_list` is `True`.
@@ -201,13 +201,22 @@ def spatially_variable_genes(
     if return_list:
         return svg.tolist()
 
-    sc.pl.spatial(adata, color=svg, spot_size=cell_size or _get_default_cell_size(adata), show=show, **kwargs)
+    scanpy_spatial(adata, color=svg, cell_size=cell_size, show=show, **kwargs)
 
 
 def scanpy_spatial(
-    adata: AnnData, cell_size: float, na_color="lightgray", show: bool = False, **kwargs
+    adata: AnnData,
+    cell_size: float | None = None,
+    na_color: str = "lightgray",
+    show: bool = False,
+    scale_factor: float = 1,
+    **kwargs,
 ) -> plt.Axes | None:
-    axs = embedding(adata, basis="spatial", size=cell_size * 0.5, na_color=na_color, show=False, **kwargs)
+    cell_size = cell_size or _get_default_cell_size(adata)
+
+    axs = embedding(
+        adata, basis="spatial", size=cell_size * 0.5, na_color=na_color, show=False, scale_factor=scale_factor, **kwargs
+    )
 
     if not isinstance(axs, list):
         axs = [axs]

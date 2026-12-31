@@ -10,6 +10,7 @@ from lightning.pytorch.callbacks import Callback
 
 from .._constants import Keys
 from ..model import Novae
+from ..plot._spatial import scanpy_spatial
 from .eval import heuristic, mean_fide_score
 from .log import log_plt_figure, save_pdf_figure, wandb_log_dir
 from .spectral import spectral_stats
@@ -77,7 +78,7 @@ class ValidationCallback(Callback):
 
         # Spatial plot
         plt.figure()
-        sc.pl.spatial(self.adata, color=obs_key, spot_size=20, img_key=None, show=False)
+        scanpy_spatial(self.adata, color=obs_key, cell_size=20)
         slide_name_key = self.slide_name_key if self.slide_name_key in self.adata.obs else Keys.SLIDE_ID
         log_plt_figure(f"val_{self.k}_{self.adata.obs[slide_name_key].iloc[0]}")
 
@@ -96,7 +97,7 @@ class ValidationCallback(Callback):
 
         # Spatial plot
         plt.figure()
-        sc.pl.spatial(self.adata, color=obs_key, spot_size=20, img_key=None, show=False)
+        scanpy_spatial(self.adata, color=obs_key, cell_size=20)
         log_plt_figure(f"val_res{self.res}_{self.adata.obs[slide_name_key].iloc[0]}")
 
         # Metrics
